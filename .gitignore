@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+.env
+.env.*
+*.egg-info/
+dist/
+build/
+
+# Config with secrets & personal style/logs
+config.yaml
+auth.json
+storage_state.json
+.playwright/
+voice-profile.md
+voice-worksheet.md
+*.pai
+*.key
+pms-sl-prompts-and-commits.md
+
+# Logs
+logs/*
+!logs/.gitkeep
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Playwright
+test-results/
+playwright-report/

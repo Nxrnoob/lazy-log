@@ -1,0 +1,106 @@
+# lazy-log configuration template — copy to config.yaml and customize.
+# Never commit config.yaml or secrets; use ${ENV_VAR} or ${ENV_VAR:default}.
+# Adding a new project later = adding one entry under `repos`.
+
+author: "Your Name <you@example.com>"
+
+# Git date window. Examples: "yesterday", "1 day ago", "2026-01-15", "24 hours ago"
+since: "yesterday"
+
+# Optional explicit date bounds (YYYY-MM-DD). When set, `since_date` overrides `since`.
+# since_date: "2026-01-01"
+# until_date: "2026-01-31"
+
+repos:
+  - path: "/path/to/projects/acme-backend"
+    project: "Acme Backend"
+    # Optional per-repo git author override:
+    # author: "alternate@example.com"
+  - path: "/path/to/projects/acme-web"
+    project: "Acme Frontend"
+  - path: "/path/to/projects/internal-scripts"
+    project: "Internal Ops"
+    # Half-info privacy mode: writes a high-level 1-line summary with empty comments
+    # and strips local tool/script details.
+    sensitive: true
+
+# Activity sources (all AI session & artifact reads are strictly scoped to `repos` above;
+# personal directories and unrelated projects are ignored).
+sources:
+  git: true
+  # Note: `uncommitted` is parsed in config for future support, not yet collected.
+  uncommitted: false
+  ai_sessions: true          # T3 Code, agy CLI, Claude Code, Codex, OpenCode
+  artifacts: true            # Recently modified .md / .html files inside configured repos
+  exclude_t3_checkpoints: true
+
+# Summarizer settings
+summarizer:
+  enabled: true
+  # auto | agy | claude | anthropic | template
+  # `auto` tries Anthropic API (if ANTHROPIC_API_KEY is set), then `agy`, then `claude`.
+  provider: "auto"
+  model: "claude-sonnet-4-20250514"
+  max_tokens: 512
+  cli_timeout: 60.0
+  fallback_to_template: true
+  voice_profile_path: "voice-profile.md"
+  # Optional custom prompt for single-entry pipeline mode (placeholders: {project}, {date}, {commits_text})
+  prompt_template: ""
+
+# Writer settings — choose one mode: dry-run | coffee_os | api | playwright
+writer:
+  mode: "dry-run"
+
+  # Option 1: Coffee OS REST API (supports multi-row structured logging + deduplication)
+  coffee_os:
+    base_url: "https://your-coffee-os.example.com"
+    api_key: "${COFFEE_OS_API_KEY:}"
+    # Alternative: path to a file containing your Bearer token (and optional base URL)
+    api_key_file: "~/.config/lazy-log/coffee-os.key"
+    default_status: "Completed"
+    create_missing_projects: false
+
+  # Option 2: Generic Hidden API (Branch A — discovered via browser DevTools)
+  api:
+    endpoint: "https://internal-tool.example.com/api/work-log"
+    method: "POST"           # POST | PUT | PATCH
+    auth:
+      type: "bearer"         # none | cookie | bearer | header
+      value: "${AUTH_TOKEN:}"
+      header_name: "Authorization"
+    csrf:
+      enabled: false
+      header_name: "x-csrf-token"
+      value: "${CSRF_TOKEN:}"
+      body_field: null
+    payload_template:
+      project: "{project}"
+      date: "{date}"
+      content: "{entry}"
+    extra_headers:
+      Content-Type: "application/json"
+
+  # Option 3: Playwright deterministic browser fill (Branch B — no LLM at submit time)
+  playwright:
+    url: "https://internal-tool.example.com/work-log"
+    storage_state: "auth.json"
+    selectors:
+      add_row_button: ""
+      project_dropdown: "[data-testid='project-select']"
+      project_option_template: "text={project}"
+      date_field: "[data-testid='date-input']"
+      entry_field: "[data-testid='log-entry']"
+      save_button: "[data-testid='save-button']"
+    headless: true
+    timeout_ms: 10000
+    screenshot_on_failure: true
+    screenshot_path: "logs/playwright-failure.png"
+
+# Orchestration, logs & review queue
+orchestration:
+  log_dir: "logs"
+  save_collector_json: true
+  collector_json_path: "logs/collector-{date}.json"
+  state_path: "logs/state.json"
+  pending_dir: "logs/pending"
